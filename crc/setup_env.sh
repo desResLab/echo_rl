@@ -29,6 +29,6 @@ source "$VENV/bin/activate"
 pip install --upgrade pip -q
 pip install -q torch --index-url https://download.pytorch.org/whl/cpu    # CPU build (much smaller)
 pip install -q -r requirements.txt
-python -c "import torch, simpy, ortools, gymnasium, sklearn, scipy, pandas, openpyxl; print('imports OK, torch', torch.__version__)"
+python -c "import torch, simpy, gymnasium, sklearn, scipy, pandas, openpyxl; print('imports OK, torch', torch.__version__)"
 python tests/test_env.py
 echo "Done. Environment: $VENV"

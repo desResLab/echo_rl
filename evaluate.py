@@ -3,7 +3,6 @@
 python evaluate.py --setting normal --days 365 --rules all --models "runs/normal_*" --out results/normal.csv
 python evaluate.py --setting normal --sens noshow_0.30 --days 365 --rules all --models "runs/normal_*" \
                    --out results/sens_noshow_0.30.csv            # RL evaluated zero-shot
-python evaluate.py --setting normal --days 100 --export_days days/normal   # day files for mip_bound.py
 
 Output: one row per (policy, test day) with all metrics of metrics.day_metrics, plus a small
 file <out>.trace.csv with the mean cumulative penalty per minute for each policy.
@@ -103,7 +102,6 @@ def main():
     ap.add_argument('--ckpt', default='best', choices=['best', 'final'])
     ap.add_argument('--workers', type=int, default=int(os.environ.get('NSLOTS', os.cpu_count() or 1)))
     ap.add_argument('--out', default=None)
-    ap.add_argument('--export_days', default=None)
     ap.add_argument('--boot', default=None, help='input_bootstrap.json from data_prep.py (needs --refit)')
     ap.add_argument('--boot_n', type=int, default=50)
     ap.add_argument('--override', default=None,
@@ -112,15 +110,6 @@ def main():
 
     refit = json.load(open(args.refit)) if args.refit else None
     cfg = make_config(args.setting, args.sens, refit, overrides=json.loads(args.override) if args.override else None)
-    if args.export_days:
-        os.makedirs(args.export_days, exist_ok=True)
-        env = EchoEnv(cfg)
-        for d in range(args.days):
-            env.reset(SEED_TEST + d)
-            json.dump(env.day_export(), open(os.path.join(args.export_days, f'day_{d:04d}.json'), 'w'))
-        print('exported', args.days, 'days to', args.export_days)
-        if not args.out:
-            return
     labels = [] if args.rules == 'none' else (RULES if args.rules == 'all' else args.rules.split(','))
     runs = sorted(glob.glob(args.models)) if args.models else []
     missing = [r for r in runs if not os.path.exists(os.path.join(r, f'{args.ckpt}.pth'))]

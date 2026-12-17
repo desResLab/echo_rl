@@ -1,6 +1,6 @@
 """All figures from the CSV outputs (no simulation here).
 
-python plots.py --results results/normal.csv --runs "runs/normal_*" --mip_gap tables/normal/mip_gap.csv \
+python plots.py --results results/normal.csv --runs "runs/normal_*" \
                 --sens tables/sensitivity/sensitivity_vs_P2.csv --out figures/normal
 """
 import argparse, glob, json, os, re
@@ -141,17 +141,6 @@ def state_comparison(glob_pat, out):
     fig.tight_layout(); fig.savefig(os.path.join(out, 'state_comparison_agreement.pdf')); plt.close(fig)
 
 
-def mip_gap(path, out):
-    if not path or not os.path.exists(path):
-        return
-    g = pd.read_csv(path)
-    g = g[g.policy.isin(['P1', 'P2', 'P3', 'P4']) | g.policy.str.endswith('(seed-avg)')].sort_values('gap_abs')
-    fig, ax = plt.subplots(figsize=(6, 0.35 * len(g) + 1))
-    ax.barh([label(p) for p in g.policy], g.gap_abs, xerr=[g.gap_abs - g.gap_lo, g.gap_hi - g.gap_abs], color=BLUE, alpha=0.6)
-    ax.set_xlabel('Gap to perfect-information bound (weighted wait-minutes per day)')
-    fig.tight_layout(); fig.savefig(os.path.join(out, 'mip_gap.pdf')); plt.close(fig)
-
-
 def sensitivity(path, out, policies=('P1',)):
     if not path or not os.path.exists(path):
         return
@@ -171,7 +160,7 @@ def sensitivity(path, out, policies=('P1',)):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--results'); ap.add_argument('--runs', default='')
-    ap.add_argument('--mip_gap'); ap.add_argument('--sens'); ap.add_argument('--out', required=True)
+    ap.add_argument('--sens'); ap.add_argument('--out', required=True)
     ap.add_argument('--state_compare', default='', help='glob of state_compare.py outputs')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -184,7 +173,6 @@ def main():
         daily_difference(df, a.out)
     if a.runs:
         learning_curves(a.runs, a.out)
-    mip_gap(a.mip_gap, a.out)
     state_comparison(a.state_compare, a.out)
     sensitivity(a.sens, a.out)
 

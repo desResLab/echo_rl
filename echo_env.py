@@ -428,7 +428,7 @@ class EchoEnv(RulePolicies):
 
     # -------------------------------------------------------------- export
     def day_export(self):
-        """Realized randomness of the day (input of mip_bound.py)."""
+        """Realized randomness of the day (patients, arrivals, durations)."""
         cfg, w = self.cfg, self.cfg['ontime_window']
         S = self.state['sonographers']
         fet = lambda x: x['fetal'] in ('yes', 'yes (reserved)')

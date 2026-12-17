@@ -1,4 +1,4 @@
-"""State-by-state comparison of the RL agent with Policy 2 (paper, Section 7).
+"""State-by-state comparison of the RL agent with Policy 2.
 
 Policy 2 runs the day; at every minute the agent is asked what it would do in exactly the same
 state, so the two decisions are compared on identical states (no counterfactual roll-out).

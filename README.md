@@ -1,6 +1,6 @@
 # echo_rl
 
-Simulation, rule-based policies, Dueling Double DQN and perfect-information lower bound for
+Simulation, rule-based policies and Dueling Double DQN for
 sonographer/room allocation in the LPCH pediatric echocardiography laboratory.
 One simulator (`echo_env.py`) is shared by all policies; every comparison is paired on common test days.
 
@@ -14,10 +14,9 @@ One simulator (`echo_env.py`) is shared by all policies; every comparison is pai
 | `metrics.py` | Day-level metrics (waiting-time definitions, quotas, JACC QI metrics) |
 | `agent.py` | Dueling Double DQN, masked targets, sum-tree prioritized replay |
 | `train.py` | Train one agent: `--setting --obs base|augmented --decision minute|event --seed` |
-| `evaluate.py` | Evaluate rules and agents on test days, sensitivity variants, input bootstrap; export days |
-| `state_compare.py` | Agent vs Policy 2 decisions on identical states (paper Section 7) |
-| `mip_bound.py` | Perfect-information (wait-and-see) lower bound per day, OR-Tools CP-SAT |
-| `stats.py` | Paired bootstrap CIs, Wilcoxon tests, seed IQM, MIP gaps, LaTeX tables |
+| `evaluate.py` | Evaluate rules and agents on test days, sensitivity variants, input bootstrap |
+| `state_compare.py` | Agent vs Policy 2 decisions on identical states |
+| `stats.py` | Paired bootstrap CIs, Wilcoxon tests, seed IQM, LaTeX tables |
 | `plots.py` | Quick-look figures from the CSV outputs |
 | `tools/make_figs.py` | Result figures from `outputs.tgz` |
 | `tools/input_figs.py`, `tools/sample_flow_fig.py`, `tools/fetal_schedule_fig.py` | Data and model-input figures |
@@ -65,10 +64,10 @@ EPISODES=200 SEEDS_MAIN=2 SEEDS_SUB=1 DAYS=30 BOOT_N=5 bash run_all.sh   # dry r
 bash run_all.sh                                                         # full run
 ```
 
-`run_all.sh` submits, with dependencies: training array → evaluation array → statistics/figures,
-and in parallel the day export and MIP array. Defaults: 30 000 episodes; 10 seeds per configuration in every setting,
+`run_all.sh` submits, with dependencies: training array → evaluation array → statistics.
+Defaults: 30 000 episodes; 10 seeds per configuration in every setting,
 per-minute and event-driven decisions (`RUN_EVENT=0` to skip the latter); both observation types; 365 test days;
-100 MIP days; 50 input-bootstrap replicates. Everything ends up in `outputs.tgz`.
+50 input-bootstrap replicates. Everything ends up in `outputs.tgz`.
 
 ## Seeds
 

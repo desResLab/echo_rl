@@ -5,7 +5,7 @@
 #$ -cwd
 #$ -j y
 #$ -o logs/
-# Runs line $SGE_TASK_ID of the command list given as first argument (eval or MIP jobs).
+# Runs line $SGE_TASK_ID of the command list given as first argument (evaluation jobs).
 source crc/env.sh
 CMD=$(sed -n "${SGE_TASK_ID}p" "$1")
 echo "task $SGE_TASK_ID: $CMD"

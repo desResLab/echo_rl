@@ -1,6 +1,6 @@
-"""Paired statistics on common test days, RL aggregation over seeds, MIP gaps, LaTeX tables.
+"""Paired statistics on common test days, RL aggregation over seeds, LaTeX tables.
 
-python stats.py --results results/normal.csv --mip results/mip_normal.csv --out tables/normal
+python stats.py --results results/normal.csv --out tables/normal
 python stats.py --sens "results/sens_*.csv" --out tables/sensitivity
 
 Days are paired across policies (common random numbers), so policy differences are computed per day.
@@ -89,20 +89,6 @@ def seed_table(df):
     return pd.DataFrame(rows)
 
 
-def mip_table(df, mip):
-    x = df.merge(mip[['day', 'lb_wwait_total', 'status']], on='day')
-    rows = []
-    for pol, d in x.groupby('policy'):
-        gap = d.wwait_total - d.lb_wwait_total
-        lo, hi = boot_ci(gap.values)
-        rows.append({'policy': pol, 'policy_wwait_total': d.wwait_total.mean(), 'lb_wwait_total': d.lb_wwait_total.mean(),
-                     'gap_abs': gap.mean(), 'gap_lo': lo, 'gap_hi': hi,
-                     'gap_rel': (d.wwait_total.sum() - d.lb_wwait_total.sum()) / d.wwait_total.sum(),
-                     'violations': int((gap < -1e-6).sum()), 'days': len(d),
-                     'days_lb_optimal': int((d.status == 'OPTIMAL').sum())})
-    return pd.DataFrame(rows)
-
-
 def val_select(df, runs_glob, baseline):
     """Validation-selected seed: in each RL group pick the seed whose best validation penalty (the
     criterion used to save best.pth) is lowest, using validation days only, then report that seed on
@@ -160,7 +146,6 @@ def latex_main(summ, paired, baseline, path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--results')
-    ap.add_argument('--mip')
     ap.add_argument('--sens', help='glob of sensitivity result files')
     ap.add_argument('--boot', help='result file of evaluate.py --boot')
     ap.add_argument('--runs', help='glob of run directories (val.csv) for the validation-selected seed')
@@ -180,8 +165,6 @@ def main():
             vs.to_csv(os.path.join(a.out, 'val_selected_seed.csv'), index=False)
             if not vs.empty:
                 print(vs.round(3).to_string())
-        if a.mip and os.path.exists(a.mip):
-            mip_table(df, pd.read_csv(a.mip)).to_csv(os.path.join(a.out, 'mip_gap.csv'), index=False)
         print(summ[['policy', 'wwait_mean', 'wwait_mean_lo', 'wwait_mean_hi', 'n_unserved']].round(2).to_string())
     if a.boot:
         df = add_seed_average(pd.read_csv(a.boot))

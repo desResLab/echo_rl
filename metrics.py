@@ -1,4 +1,4 @@
-"""Day-level performance metrics, computed identically for every policy and for the MIP bound.
+"""Day-level performance metrics, computed identically for every policy.
 
 Waiting time (all policies):  wait = start - max(arrival, schedule), floored at 0.
   * no-shows (and patients who would arrive after 17:00) are excluded;

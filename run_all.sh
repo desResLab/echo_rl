@@ -6,20 +6,20 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 EPISODES=${EPISODES:-30000}; SEEDS_MAIN=${SEEDS_MAIN:-10}; SEEDS_SUB=${SEEDS_SUB:-10}
-DAYS=${DAYS:-365}; MIP_DAYS=${MIP_DAYS:-365}; MIP_DAYS_SCARCE=${MIP_DAYS_SCARCE:-100}; BOOT_N=${BOOT_N:-50}; RUN_EVENT=${RUN_EVENT:-1}
+DAYS=${DAYS:-365}; BOOT_N=${BOOT_N:-50}; RUN_EVENT=${RUN_EVENT:-1}
 SEEDS_GAMMA=${SEEDS_GAMMA:-3}   # ablation: event, base state, normal, gamma 0.999
 SEEDS_SENS=${SEEDS_SENS:-5}     # sensitivity scenarios (agents trained in each scenario): event, base state, normal resources
 DATA=${DATA:-"data/Whiteboard Data-Training.xlsx"}
 # outputs of an earlier round are moved aside (never deleted) so no stale model or result can be mixed in
 if [ -n "$(ls -A runs results 2>/dev/null)" ]; then
   ARCH=archive_$(date +%Y%m%d_%H%M); mkdir -p "$ARCH"
-  for d in runs runs_ablation runs_sens results tables figures logs jobs days; do [ -e "$d" ] && mv "$d" "$ARCH/"; done
+  for d in runs runs_ablation runs_sens results tables figures logs jobs; do [ -e "$d" ] && mv "$d" "$ARCH/"; done
   [ -e outputs.tgz ] && mv outputs.tgz "$ARCH/"
   echo "earlier outputs moved to $ARCH/"
 fi
-mkdir -p jobs logs runs runs_ablation runs_sens results tables figures days data/out
+mkdir -p jobs logs runs runs_ablation runs_sens results tables figures data/out
 source crc/env.sh 2>/dev/null || true
-python -c "import torch, simpy, ortools, sklearn, openpyxl" 2>/dev/null \
+python -c "import torch, simpy, sklearn, openpyxl" 2>/dev/null \
   || { echo "Python environment not found or incomplete: run  bash crc/setup_env.sh  first"; exit 1; }
 command -v qsub >/dev/null || { echo "qsub not found: run this on a CRC front end (e.g. crcfe01)"; exit 1; }
 
@@ -46,19 +46,7 @@ done; done
 NT=$(wc -l < jobs/train_jobs.txt)
 TJ=$(qsub -terse -t 1-$NT crc/train.job | cut -d. -f1); echo "    $NT training jobs: $TJ"
 
-echo "[2] day export + perfect-information bound (independent of training)"
-: > jobs/mip_cmds.txt
-for set in normal scarce; do
-  ND=$MIP_DAYS; [ "$set" = scarce ] && ND=$MIP_DAYS_SCARCE   # scarce days are rarely solved to optimality
-  python evaluate.py --setting $set --days $ND --export_days days/$set
-  for c in $(seq 0 10 $((ND-1))); do
-    echo "python mip_bound.py --days days/$set --start $c --stop $((c+10)) --out results/mip_parts/${set}_$c.csv" >> jobs/mip_cmds.txt
-  done
-done
-NM=$(wc -l < jobs/mip_cmds.txt)
-MJ=$(qsub -terse -t 1-$NM crc/cmd.job jobs/mip_cmds.txt | cut -d. -f1); echo "    $NM MIP jobs: $MJ"
-
-echo "[3] evaluation job list (starts after training)"
+echo "[2] evaluation job list (starts after training)"
 E="python evaluate.py --days $DAYS --rules all"
 : > jobs/eval_cmds.txt
 echo "$E --setting normal --models 'runs/normal_*' --out results/normal.csv" >> jobs/eval_cmds.txt
@@ -81,13 +69,11 @@ done
 NE=$(wc -l < jobs/eval_cmds.txt)
 EJ=$(qsub -terse -hold_jid $TJ -t 1-$NE crc/cmd.job jobs/eval_cmds.txt | cut -d. -f1); echo "    $NE evaluation jobs: $EJ"
 
-echo "[4] statistics and tables (after evaluation and MIP); figures are made offline with plots.py"
+echo "[3] statistics and tables (after evaluation); figures are made offline with plots.py"
 cat > jobs/post_cmds.sh <<POST
 set -x
-mkdir -p results/mip_parts
-for set in normal scarce; do python -c "import pandas as pd,glob; pd.concat(pd.read_csv(f) for f in sorted(glob.glob('results/mip_parts/\${set}_*.csv'))).to_csv('results/mip_\$set.csv',index=False)"; done
 for set in normal scarce abundant; do
-  python stats.py --results results/\$set.csv --mip results/mip_\$set.csv --runs "runs/\${set}_*" --out tables/\$set
+  python stats.py --results results/\$set.csv --runs "runs/\${set}_*" --out tables/\$set
 done
 python stats.py --sens "results/sens_*.csv" --out tables/sensitivity
 python stats.py --sens "results/sensrt_*.csv" --out tables/sensitivity_retrained
@@ -96,5 +82,5 @@ python stats.py --boot results/bootstrap.csv --out tables/bootstrap
 for set in scarce abundant; do python stats.py --results results/\${set}_zeroshot.csv --out tables/\${set}_zeroshot; done
 tar czf outputs.tgz tables results/*.csv results/state_compare data/out/data_summary.json runs/*/meta.json runs/*/val.csv runs/*/curve.csv runs_ablation/*/meta.json runs_ablation/*/val.csv runs_ablation/*/curve.csv runs_sens/*/meta.json runs_sens/*/val.csv runs_sens/*/curve.csv
 POST
-PJ=$(qsub -terse -hold_jid $EJ,$MJ crc/post.job | cut -d. -f1); echo "    post-processing job: $PJ"
+PJ=$(qsub -terse -hold_jid $EJ crc/post.job | cut -d. -f1); echo "    post-processing job: $PJ"
 echo "Done. Monitor with: qstat -u \$USER   Final bundle: outputs.tgz"
