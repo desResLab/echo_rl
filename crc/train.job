@@ -1,0 +1,12 @@
+#!/bin/bash
+#$ -N echo_train
+#$ -q long
+#$ -pe smp 2
+#$ -cwd
+#$ -j y
+#$ -o logs/
+# GPU instead: replace the two lines above with  "#$ -q gpu"  and  "#$ -l gpu_card=1"
+source crc/env.sh
+ARGS=$(sed -n "${SGE_TASK_ID}p" jobs/train_jobs.txt)
+echo "task $SGE_TASK_ID: python train.py $ARGS"
+python train.py $ARGS

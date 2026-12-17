@@ -1,0 +1,9 @@
+#!/bin/bash
+#$ -N echo_post
+#$ -q long
+#$ -pe smp 2
+#$ -cwd
+#$ -j y
+#$ -o logs/
+source crc/env.sh
+bash jobs/post_cmds.sh

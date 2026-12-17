@@ -1,0 +1,12 @@
+#!/bin/bash
+#$ -N echo_cmd
+#$ -q long
+#$ -pe smp 8
+#$ -cwd
+#$ -j y
+#$ -o logs/
+# Runs line $SGE_TASK_ID of the command list given as first argument (eval or MIP jobs).
+source crc/env.sh
+CMD=$(sed -n "${SGE_TASK_ID}p" "$1")
+echo "task $SGE_TASK_ID: $CMD"
+eval "$CMD"
